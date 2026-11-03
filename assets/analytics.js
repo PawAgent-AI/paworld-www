@@ -11,6 +11,7 @@
   // Defer the actual gtag.js load until the browser is idle,
   // so its initialization reflow happens after LCP.
   function loadGA() {
+    if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
     var s = document.createElement("script");
     s.async = true;
     s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
@@ -22,14 +23,35 @@
     window.addEventListener("load", function () { setTimeout(loadGA, 1500); });
   }
 
-  // Track app-download clicks (queued until gtag.js flushes)
-  document.addEventListener("click", function (e) {
-    var a = e.target.closest("a[data-download]");
+  var attribution = window.PaworldAttribution;
+  var storage;
+  try { storage = window.sessionStorage; } catch (_) {}
+  var touch = attribution.acquire(location.href, document.referrer, storage, Date.now());
+  function decorate(a) {
+    a.href = attribution.decorate(a.href, a.getAttribute('data-download'), touch, location.pathname, a.getAttribute('data-location'));
+  }
+  document.querySelectorAll('a[data-download]').forEach(decorate);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
     if (!a) return;
-    gtag("event", "app_download", {
-      store: a.getAttribute("data-download"),
-      location: a.getAttribute("data-location") || "unknown",
+    if (a.getAttribute('href') === '#download') {
+      gtag('event', 'download_cta_click', {page_path: location.pathname, link_text: a.textContent.trim().slice(0, 80)});
+    }
+    if (!a.hasAttribute('data-download')) return;
+    decorate(a);
+    var store = a.getAttribute('data-download');
+    var params = {
+      store: store,
+      location: a.getAttribute('data-location') || 'unknown',
       page_path: location.pathname,
-    });
+      landing_page: touch.landing_page,
+      acquisition_source: touch.source,
+      acquisition_medium: touch.medium,
+      acquisition_campaign: touch.campaign,
+      transport_type: 'beacon'
+    };
+    // Legacy event retained for historical comparisons. It is a click, never an install.
+    gtag('event', 'app_download', params);
+    gtag('event', store === 'web' ? 'web_app_click' : 'store_click', params);
   }, true);
 })();
