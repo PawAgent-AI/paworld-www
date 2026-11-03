@@ -46,11 +46,11 @@
     } else if (store === 'app_store' && url.hostname === 'apps.apple.com') {
       // Provider token copied from this app's App Store Connect campaign generator.
       url.searchParams.set('pt', '128778562');
-      var channel = touch.medium === 'organic' ? 'seo' : touch.source === 'direct' ? 'direct' : 'campaign';
+      var channel = touch.medium === 'organic' ? 'seo' : touch.source === 'direct' ? 'direct' : touch.source + '_' + touch.medium + '_' + touch.campaign;
       var key = pageKey(touch.landing_page);
       // Stable hash prevents long article names sharing a truncated campaign token.
-      var hash = 0; for (var i = 0; i < key.length; i++) hash = ((hash * 31) + key.charCodeAt(i)) >>> 0;
       var token = channel + '_' + key;
+      var hash = 0; for (var i = 0; i < token.length; i++) hash = ((hash * 31) + token.charCodeAt(i)) >>> 0;
       if (token.length > 30) token = token.slice(0, 22) + '_' + hash.toString(36);
       url.searchParams.set('ct', token);
       url.searchParams.set('mt', '8');

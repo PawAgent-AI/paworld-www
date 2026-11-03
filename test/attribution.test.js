@@ -48,3 +48,12 @@ test('click handler separates store clicks from web opens and keeps original lan
  listener({target:{closest:()=>anchor}});
  assert.equal(Array.from(window.dataLayer.at(-1))[1],'web_app_click');
 });
+
+test('Apple separates campaigns sharing the same landing page', () => {
+ const touch={source:'newsletter',medium:'email',campaign:'november',landing_page:'/'};
+ const href='https://apps.apple.com/app/paworld/id6762235775';
+ const first=new URL(a.decorate(href,'app_store',touch,'/','download')).searchParams.get('ct');
+ touch.campaign='december';
+ const second=new URL(a.decorate(href,'app_store',touch,'/','download')).searchParams.get('ct');
+ assert.notEqual(first,second);assert.ok(first.length<=30 && second.length<=30);
+});
